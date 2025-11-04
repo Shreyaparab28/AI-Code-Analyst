@@ -1,0 +1,9 @@
+﻿# basics
+*.pyc
+__pycache__/
+.env
+.venv
+# local data (keep generated report, exclude heavy repos)
+data/
+!out/
+out/*.md
