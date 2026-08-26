@@ -1,39 +1,20 @@
-```markdown
 # AI Code Analyst
 
 **AI-powered codebase navigation and question-answering system**
 
 AI Code Analyst lets you point it at any GitHub repository, index the source code, and ask natural-language questions about how the code works. Answers are grounded in the actual repository through a Retrieval-Augmented Generation (RAG) pipeline and include exact file paths and line ranges so you can jump straight to the implementation.
 
-```
-GitHub Repository
-       │
-       ▼
-Repository Ingestion
-       │
-       ▼
-Source Code Parsing
-       │
-       ▼
-Code Chunking
-       │
-       ▼
-Embeddings
-       │
-       ▼
-Vector Search
-       │
-       ▼
-Hybrid Retrieval + Reranking
-       │
-       ▼
-Relevant Code
-       │
-       ▼
-LLM
-       │
-       ▼
-Answer + Source Locations
+```mermaid
+flowchart TD
+    A[GitHub Repository] --> B[Repository Ingestion]
+    B --> C[Source Code Parsing]
+    C --> D[Code Chunking]
+    D --> E[Embeddings]
+    E --> F[Vector Search]
+    F --> G[Hybrid Retrieval + Reranking]
+    G --> H[Relevant Code]
+    H --> I[LLM]
+    I --> J[Answer + Source Locations]
 ```
 
 ---
@@ -42,7 +23,7 @@ Answer + Source Locations
 
 Provide a repository such as:
 
-```
+```text
 https://github.com/fastapi/fastapi.git
 ```
 
@@ -52,7 +33,7 @@ and ask:
 
 The system analyzes the repository and returns an answer grounded in the source code, for example:
 
-```
+```text
 === Short Answer ===
 
 FastAPI registers path operations through its routing system,
@@ -100,14 +81,14 @@ Tree-sitter-based parsing with Python source extraction preserves structural inf
 
 Large files are split into smaller, metadata-rich chunks:
 
-| Field        | Example                  |
-|--------------|--------------------------|
-| Repository ID| …                        |
-| File path    | `fastapi/routing.py`     |
-| Start / End  | `676` – `715`            |
-| Symbol       | `add_api_route`          |
-| Language     | Python                   |
-| Source       | actual code snippet      |
+| Field         | Example                |
+|---------------|------------------------|
+| Repository ID | …                      |
+| File path     | `fastapi/routing.py`   |
+| Start / End   | `676` – `715`          |
+| Symbol        | `add_api_route`        |
+| Language      | Python                 |
+| Source        | actual code snippet    |
 
 ### Semantic Search
 
@@ -128,7 +109,7 @@ A reranker then selects the most relevant chunks for the LLM.
 
 Answers include precise evidence:
 
-```
+```text
 fastapi/routing.py:676-715
 ```
 
@@ -138,47 +119,36 @@ so the result is easy to verify.
 
 ## Architecture
 
-```
-                    User
-                     │
-                     ▼
-              FastAPI API
-                     │
-          ┌──────────┴──────────┐
-          │                     │
-          ▼                     ▼
-     Repository             Question
-      Ingestion                 │
-          │                     ▼
-          ▼                Retrieval
-       Git Clone                │
-          │              ┌──────┴──────┐
-          ▼              │             │
-       Filtering      Vector Search   Keywords
-          │              │             │
-          ▼              └──────┬──────┘
-       Parsing                  │
-          │                     ▼
-          ▼                  Reranking
-       Chunking                  │
-          │                     ▼
-          ▼                Relevant Code
-      Embeddings                │
-          │                     ▼
-          ▼                     LLM
-     Vector Index               │
-                                ▼
-                           Final Answer
-                                │
-                                ▼
-                       Source File + Lines
+```mermaid
+flowchart TD
+    User --> API[FastAPI API]
+
+    API --> Ingest[Repository Ingestion]
+    API --> QA[Question]
+
+    Ingest --> Clone[Git Clone]
+    Clone --> Filter[Filtering]
+    Filter --> Parse[Parsing]
+    Parse --> Chunk[Chunking]
+    Chunk --> Embed[Embeddings]
+    Embed --> Index[Vector Index]
+
+    QA --> Retrieve[Retrieval]
+    Retrieve --> VS[Vector Search]
+    Retrieve --> KW[Keywords]
+    VS --> Rerank[Reranking]
+    KW --> Rerank
+    Rerank --> Code[Relevant Code]
+    Code --> LLM
+    LLM --> Answer[Final Answer]
+    Answer --> Source[Source File + Lines]
 ```
 
 ---
 
 ## Project Structure
 
-```
+```text
 ai-code-analyst/
 │
 ├── src/
@@ -244,16 +214,16 @@ ai-code-analyst/
 
 ### Directory Overview
 
-| Path | Responsibility |
-|------|----------------|
-| `src/api/` | FastAPI routes (repos, index, search, QA, structured QA, upload) |
-| `src/db/` | SQLAlchemy models and session (SQLite for local development) |
-| `src/ingestor/` | Git clone, branch selection, file filtering |
-| `src/parser/` | Tree-sitter driver + Python symbol extraction |
-| `src/indexer/` | Chunking, symbol index, vector index |
-| `src/retriever/` | Hybrid search + reranking |
-| `src/llm/` | Answer orchestration, local LLM, prompt templates |
-| `src/mini/` | Simplified parse → chunk → embed → search pipeline for experimentation |
+| Path              | Responsibility                                              |
+|-------------------|-------------------------------------------------------------|
+| `src/api/`        | FastAPI routes (repos, index, search, QA, structured QA, upload) |
+| `src/db/`         | SQLAlchemy models and session (SQLite for local development) |
+| `src/ingestor/`   | Git clone, branch selection, file filtering                 |
+| `src/parser/`     | Tree-sitter driver + Python symbol extraction               |
+| `src/indexer/`    | Chunking, symbol index, vector index                        |
+| `src/retriever/`  | Hybrid search + reranking                                   |
+| `src/llm/`        | Answer orchestration, local LLM, prompt templates           |
+| `src/mini/`       | Simplified parse → chunk → embed → search pipeline          |
 
 ---
 
@@ -292,9 +262,9 @@ Additional variables required by the LLM layer are defined in `src/config.py` an
 poetry run uvicorn src.app:app --reload --host 127.0.0.1 --port 8000
 ```
 
-- API: http://127.0.0.1:8000  
-- Swagger UI: http://127.0.0.1:8000/docs  
-- OpenAPI: http://127.0.0.1:8000/openapi.json  
+- API: http://127.0.0.1:8000
+- Swagger UI: http://127.0.0.1:8000/docs
+- OpenAPI: http://127.0.0.1:8000/openapi.json
 
 ---
 
@@ -302,7 +272,7 @@ poetry run uvicorn src.app:app --reload --host 127.0.0.1 --port 8000
 
 The primary testing script is `ingest-and-ask.ps1`. It performs:
 
-```
+```text
 Create Repository → Index Repository → Ask Question → Display Answer + Exact Slices
 ```
 
@@ -320,7 +290,7 @@ Create Repository → Index Repository → Ask Question → Display Answer + Exa
 
 Example output:
 
-```
+```text
 [INGEST] repo_id=23
 [INDEX] ok | files=1184
 
@@ -356,13 +326,13 @@ For harder questions, narrow the search space:
 
 ### Useful Parameters
 
-| Parameter       | Purpose |
-|-----------------|---------|
-| `-Only`         | Restrict retrieval to the listed paths/globs |
-| `-Exclude`      | Drop paths (e.g. `tests/**`, `docs/**`) |
-| `-KeywordsAny`  | Extra retrieval hints (function/class names, etc.) |
-| `-TopK`         | Number of chunks passed to the LLM (default ~8) |
-| `-ForceReindex` | Force a full re-index of the repository |
+| Parameter       | Purpose                                              |
+|-----------------|------------------------------------------------------|
+| `-Only`         | Restrict retrieval to the listed paths/globs         |
+| `-Exclude`      | Drop paths (e.g. `tests/**`, `docs/**`)              |
+| `-KeywordsAny`  | Extra retrieval hints (function/class names, etc.)   |
+| `-TopK`         | Number of chunks passed to the LLM (default ~8)      |
+| `-ForceReindex` | Force a full re-index of the repository              |
 
 ### Another Example: Black
 
@@ -388,7 +358,7 @@ For harder questions, narrow the search space:
 
 Typical sequence:
 
-```
+```text
 POST /repos
 POST /repos/{repo_id}/index
 POST /qa                 # or /qa/structured
@@ -583,41 +553,19 @@ Choose and add an appropriate open-source license (e.g. MIT) before public distr
 
 ## Summary
 
-```
-GitHub URL
-    │
-    ▼
-Clone Repository
-    │
-    ▼
-Parse Code
-    │
-    ▼
-Chunk Code
-    │
-    ▼
-Create Embeddings
-    │
-    ▼
-Index Repository
-    │
-    ▼
-Question
-    │
-    ▼
-Retrieve Code
-    │
-    ▼
-Rerank
-    │
-    ▼
-LLM
-    │
-    ▼
-Grounded Answer
-    │
-    ▼
-File + Exact Line Range
+```mermaid
+flowchart TD
+    A[GitHub URL] --> B[Clone Repository]
+    B --> C[Parse Code]
+    C --> D[Chunk Code]
+    D --> E[Create Embeddings]
+    E --> F[Index Repository]
+    F --> G[Question]
+    G --> H[Retrieve Code]
+    H --> I[Rerank]
+    I --> J[LLM]
+    J --> K[Grounded Answer]
+    K --> L[File + Exact Line Range]
 ```
 
 **Give AI Code Analyst any GitHub repository, ask a question about the code, and receive a useful answer that points back to the exact source responsible for that behavior.**
